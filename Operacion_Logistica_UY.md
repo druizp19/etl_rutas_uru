@@ -1,17 +1,21 @@
 # Logística Uruguay · carga raw de SIM a S3
 
-Estado al 17 de diciembre de 2026. Se instalaron en SQL Server Agent los dos jobs y se verificó su configuración en msdb. Ambos están deshabilitados. No se publicó ningún archivo de datos en S3 durante estas pruebas.
+Estado al 17 de diciembre de 2026. El 17 de diciembre se ejecutó a mano el incremental como Administrator en MET (EC2AMAZ-LE8JDMA) y se publicó diciembre de 2026 en S3. La ejecución pasa de SQL Server Agent al Programador de tareas de Windows.
 
 ## Ejecución
 
-| Job en SRV01SQLBIPE | Ventana | Frecuencia |
+Programa en MET: `C:\Users\Administrator\Desktop\etl_rutas_uru\cargar_logistica_uy.py`, con `C:\Users\Administrator\AppData\Local\Programs\Python\Python314\python.exe` (no el alias de WindowsApps).
+
+| Ejecución | Ventana | Frecuencia |
 | --- | --- | --- |
-| UY_Logistica_SIM_Raw_S3_Historico | Enero de 2021 a noviembre de 2026, ambos inclusive. 71 meses | Manual, una carga inicial |
-| UY_Logistica_SIM_Raw_S3 | Diciembre de 2026 en adelante | Cada hora en punto, las 24 horas, al habilitar el job |
+| `cargar_logistica_uy.py historico` | Enero de 2021 a noviembre de 2026, ambos inclusive. 71 meses | Manual, una carga inicial |
+| Tarea `UY_Logistica_SIM_Raw_S3_Diario` (`incremental`) | Diciembre de 2026 en adelante | Diaria a las 00:30 de Montevideo |
 
-Cada job contiene una copia del programa Python en su paso de Agent. PowerShell inicia Python y elimina la copia temporal al finalizar. Para actualizar el código, sincronizar el paso de ambos jobs con cargar_logistica_uy.py. Las programaciones de SQL Agent se expresan en hora del servidor. El período de consulta usa la fecha de Montevideo.
+La tarea se registra con `registrar_tarea.ps1`, que convierte la hora de Montevideo a la hora del servidor y corre como Administrator aunque no haya sesión iniciada. El período de consulta usa la fecha de Montevideo. Los logs quedan en `logs\` junto al programa (uno por día, 60 días). Si una ejecución falla, Python la reintenta dos veces con diez minutos de espera y termina con código 1 si no lo logra (`LastTaskResult` = 1 en la tarea).
 
-Python ejecuta secuencialmente los modos 1, 2 y 3 de [10.101.3.180].[sim].[BI].[usp_seguimiento_transporte] desde MET, con los demás argumentos '1', cadena vacía y fechas dd-MM-yyyy. Lee en bloques de 1.000 filas. Una ejecución horaria vuelve a consultar el mes abierto hasta el día de ejecución. Relee el mes anterior durante los primeros siete días del siguiente y hace una última lectura al cerrarlo. Si el servidor estuvo detenido, recorre los meses pendientes desde diciembre de 2026.
+Los jobs de SQL Agent `UY_Logistica_SIM_Raw_S3` y `UY_Logistica_SIM_Raw_S3_Historico` quedan sin uso: la cuenta `NT Service\SQLSERVERAGENT` no tiene Python ni el perfil AWS `s3-uploader`. El 17 de diciembre el incremental seguía habilitado con la programación `UY_Logistica_SIM_Cada_Hora`; debe deshabilitarse para no tener dos cargas. La copia del paso original está en `respaldo_msdb/`.
+
+Python ejecuta secuencialmente los modos 1, 2 y 3 de [10.101.3.180].[sim].[BI].[usp_seguimiento_transporte] desde MET, con los demás argumentos '1', cadena vacía y fechas dd-MM-yyyy. Lee en bloques de 1.000 filas. Cada ejecución diaria vuelve a consultar el mes abierto hasta el día de ejecución. Relee el mes anterior durante los primeros siete días del siguiente y hace una última lectura al cerrarlo. Si el servidor estuvo detenido, recorre los meses pendientes desde diciembre de 2026.
 
 ## Código (arquitectura hexagonal)
 
@@ -23,9 +27,9 @@ Desde el 17 de diciembre de 2026 el programa ya no es un solo archivo. `cargar_l
 - `adapters/inbound/cli.py`: CLI y raíz de composición.
 - `config.py`: lee variables `LOGISTICA_*` del entorno o de un `.env` (ver `.env.example`).
 
-Por eso el paso de Agent ya no puede contener una copia del script: debe ejecutar `python <carpeta desplegada>\cargar_logistica_uy.py historico|incremental` sobre una carpeta con el paquete completo. `--probar-conexion` valida SQL y AWS sin extraer ni publicar. Tests: `python -m unittest discover -s tests`.
+Para actualizar el código en MET se copia la carpeta completa (`cargar_logistica_uy.py`, `logistica_uy\`, `requirements.txt`, `registrar_tarea.ps1`), sin pisar el `.env`. `--probar-conexion` valida SQL y AWS sin extraer ni publicar. Tests: `python -m unittest discover -s tests`.
 
-Credenciales SQL: sin `LOGISTICA_SQL_USER` se usa autenticación integrada de Windows (cuenta del servicio Agent). Con `LOGISTICA_SQL_USER` y `LOGISTICA_SQL_PASSWORD` se usa autenticación SQL. La contraseña va en variables de entorno o en `.env` con permisos restringidos a la cuenta del servicio, nunca en el código ni en msdb.
+Credenciales SQL: sin `LOGISTICA_SQL_USER` se usa autenticación integrada de Windows (la cuenta que ejecuta la tarea). Con `LOGISTICA_SQL_USER` y `LOGISTICA_SQL_PASSWORD` se usa autenticación SQL. La contraseña va en variables de entorno o en `.env` con permisos restringidos a la cuenta del servicio, nunca en el código ni en msdb.
 
 ## Particiones Hive y reintentos
 

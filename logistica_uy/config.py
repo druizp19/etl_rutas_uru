@@ -71,6 +71,9 @@ class Settings:
     aws: AwsConfig
     directorio_checkpoints: Path
     zona_horaria: str
+    directorio_logs: Path
+    reintentos: int
+    espera_reintento_min: float
 
 
 def cargar_settings() -> Settings:
@@ -101,4 +104,11 @@ def cargar_settings() -> Settings:
     base_estado = _str("LOGISTICA_STATE_DIR")
     checkpoints = (Path(base_estado) if base_estado
                    else Path(os.environ.get("LOCALAPPDATA") or Path.home(), "UY_Logistica_SIM_Raw_S3")) / "checkpoints"
-    return Settings(sql, aws, checkpoints, _str("LOGISTICA_TIMEZONE", "America/Montevideo"))
+    logs = _str("LOGISTICA_LOG_DIR")
+    return Settings(
+        sql, aws, checkpoints,
+        zona_horaria=_str("LOGISTICA_TIMEZONE", "America/Montevideo"),
+        directorio_logs=Path(logs) if logs else Path(__file__).resolve().parent.parent / "logs",
+        reintentos=int(_str("LOGISTICA_REINTENTOS", "2")),
+        espera_reintento_min=float(_str("LOGISTICA_ESPERA_REINTENTO_MIN", "10")),
+    )
