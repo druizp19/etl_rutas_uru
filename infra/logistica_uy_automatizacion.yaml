@@ -1,0 +1,157 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Logistica Uruguay (SIM): al publicarse un manifest.json en raw/country/uy/logistica/_control/
+  se ejecuta el job Glue logistica_uy_fact_dim y luego se refrescan las vistas materializadas
+  de dtm_logistica.uru en Redshift Serverless. Mismo patron que finanzas-cuentamayor-automatizacion.
+
+Parameters:
+  EsperaSegundos:
+    Type: Number
+    Default: 600
+    Description: >
+      Espera antes de cargar. La carga de MET publica un manifiesto por mes (dos en los primeros
+      7 dias del mes); se espera a que termine y se hace una sola carga.
+
+Resources:
+  Workflow:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: logistica-uy
+      RoleArn: arn:aws:iam::743179928697:role/rol-step-function
+      Definition:
+        Comment: Logistica UY - raw SIM -> fact/dim Iceberg (Glue) -> REFRESH vistas Redshift
+        QueryLanguage: JSONata
+        TimeoutSeconds: 7200
+        StartAt: Esperar publicacion
+        States:
+          Esperar publicacion:
+            Type: Wait
+            Seconds: !Sub "{% $exists($states.input.espera_segundos) ? $states.input.espera_segundos : ${EsperaSegundos} %}"
+            Next: Cargar fact y dim
+          Cargar fact y dim:
+            Type: Task
+            Resource: arn:aws:states:::glue:startJobRun.sync
+            Arguments:
+              JobName: logistica_uy_fact_dim
+            Retry:
+              - ErrorEquals: [Glue.ConcurrentRunsExceededException]
+                IntervalSeconds: 60
+                MaxAttempts: 60
+                BackoffRate: 1
+              - ErrorEquals: [States.TaskFailed]
+                IntervalSeconds: 600
+                MaxAttempts: 2
+                BackoffRate: 1
+            Next: Refrescar vistas
+          Refrescar vistas:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:redshiftdata:executeStatement
+            Arguments:
+              WorkgroupName: biperu
+              Database: dtm_logistica
+              Sql: CALL uru.refrescar_logistica()
+              ClientToken: "{% $uuid() %}"
+            Assign:
+              consultaId: "{% $states.result.Id %}"
+            Next: Esperar refresh
+          Esperar refresh:
+            Type: Wait
+            Seconds: 10
+            Next: Consultar refresh
+          Consultar refresh:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:redshiftdata:describeStatement
+            Arguments:
+              Id: "{% $consultaId %}"
+            Next: Comprobar refresh
+          Comprobar refresh:
+            Type: Choice
+            Choices:
+              - Condition: "{% $states.input.Status = 'FINISHED' %}"
+                Next: Actualizado
+              - Condition: "{% $states.input.Status in ['FAILED', 'ABORTED'] %}"
+                Next: Fallo de Redshift
+            Default: Esperar refresh
+          Fallo de Redshift:
+            Type: Fail
+            Error: RedshiftRefreshFailed
+            Cause: REFRESH de dtm_logistica.uru fallo; ver la consulta en Redshift (sys_query_history)
+          Actualizado:
+            Type: Succeed
+
+  Dispatch:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: logistica-uy-dispatch
+      Description: Inicia el Step Function logistica-uy por cada manifest.json, salvo que ya haya uno esperando
+      Runtime: python3.13
+      Handler: index.handler
+      Timeout: 30
+      Role: arn:aws:iam::743179928697:role/BI_LAMBDA_BASIC_EXECUTION
+      Environment:
+        Variables:
+          STATE_MACHINE: !Ref Workflow
+          VENTANA_SEGUNDOS: !Ref EsperaSegundos
+      Code:
+        ZipFile: |
+          import hashlib
+          import json
+          import os
+          from datetime import datetime, timedelta, timezone
+
+          import boto3
+
+          sfn = boto3.client("stepfunctions")
+
+
+          def handler(event, context):
+              arn = os.environ["STATE_MACHINE"]
+              ventana = timedelta(seconds=int(os.environ.get("VENTANA_SEGUNDOS", "600")))
+              ahora = datetime.now(timezone.utc)
+              # Si una ejecucion sigue en su espera inicial, esa ya leera este manifiesto.
+              for e in sfn.list_executions(stateMachineArn=arn, statusFilter="RUNNING",
+                                           maxResults=20)["executions"]:
+                  if ahora - e["startDate"] < ventana:
+                      return f"Ya hay una carga en espera: {e['name']}"
+              try:
+                  return sfn.start_execution(
+                      stateMachineArn=arn,
+                      name=hashlib.sha256(event["id"].encode()).hexdigest(),
+                      input=json.dumps(event, sort_keys=True),
+                  )["executionArn"]
+              except sfn.exceptions.ExecutionAlreadyExists:
+                  return "Evento ya recibido"
+
+  Rule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: logistica-uy-s3
+      Description: manifest.json publicado por la carga SIM Uruguay (MET)
+      State: ENABLED
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Created]
+        detail:
+          bucket:
+            name: [datalake-humanova]
+          object:
+            key:
+              - wildcard: raw/country/uy/logistica/_control/year=*/month=*/manifest.json
+      Targets:
+        - Id: IniciarCarga
+          Arn: !GetAtt Dispatch.Arn
+
+  Permiso:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Dispatch
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceAccount: "743179928697"
+      SourceArn: !GetAtt Rule.Arn
+
+Outputs:
+  StateMachineArn:
+    Value: !Ref Workflow
+  ReglaEventBridge:
+    Value: !Ref Rule

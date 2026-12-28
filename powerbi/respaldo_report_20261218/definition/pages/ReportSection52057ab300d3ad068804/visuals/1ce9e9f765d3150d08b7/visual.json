@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "1ce9e9f765d3150d08b7",
+  "position": {
+    "x": 1377.1119452052806,
+    "y": 0.85453280635857043,
+    "z": 25000,
+    "height": 508.90465662984866,
+    "width": 583.23688271604931,
+    "tabOrder": 7000
+  },
+  "visualGroup": {
+    "displayName": "Filtro del Cliente",
+    "groupMode": "ScaleMode"
+  },
+  "isHidden": true
+}

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "6437f210b95046069199",
+  "position": {
+    "x": 1497.2079353416605,
+    "y": 474.46730345334311,
+    "z": 25005,
+    "height": 372.04261572373252,
+    "width": 552.79206465833943,
+    "tabOrder": 25005
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_estado_ruta"
+                    }
+                  },
+                  "Property": "estado_ruta"
+                }
+              },
+              "queryRef": "dim_estado_ruta.estado_ruta",
+              "nativeQueryRef": "estado_ruta",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "medidas"
+                    }
+                  },
+                  "Property": "Rutas"
+                }
+              },
+              "queryRef": "medidas.Rutas",
+              "nativeQueryRef": "Rutas"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_estado_ruta"
+                  }
+                },
+                "Property": "estado_ruta"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.12.0/schema.json",
+  "name": "3f6f8fb683e60cd0b9d7",
+  "position": {
+    "x": 1443.9460916442049,
+    "y": 1.381401617250674,
+    "z": 24000,
+    "height": 407.77777777777777,
+    "width": 576.16666666666674,
+    "tabOrder": 5000
+  },
+  "visualGroup": {
+    "displayName": "Filtro del Material",
+    "groupMode": "ScaleMode"
+  },
+  "isHidden": true
+}

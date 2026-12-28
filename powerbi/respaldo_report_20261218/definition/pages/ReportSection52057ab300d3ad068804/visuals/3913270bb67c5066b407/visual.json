@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "3913270bb67c5066b407",
+  "position": {
+    "x": 21.087435709037472,
+    "y": 96.399706098457017,
+    "z": 25006,
+    "height": 106.94342395297575,
+    "width": 213.8868479059515,
+    "tabOrder": 25006
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "medidas"
+                    }
+                  },
+                  "Property": "Total Programados"
+                }
+              },
+              "queryRef": "medidas.Total Programados",
+              "nativeQueryRef": "Total Programados",
+              "format": "#.###########"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

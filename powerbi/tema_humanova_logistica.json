@@ -1,0 +1,52 @@
+{
+  "name": "Humanova Logistica",
+  "dataColors": ["#6B5BC9", "#C3BDF0", "#A6A6A6", "#2B2B2B", "#9A8FE0", "#E2DFF7", "#4A3E99", "#D9D9D9"],
+  "background": "#FFFFFF",
+  "foreground": "#2B2B2B",
+  "tableAccent": "#6B5BC9",
+  "good": "#6B5BC9",
+  "neutral": "#C3BDF0",
+  "bad": "#2B2B2B",
+  "maximum": "#6B5BC9",
+  "center": "#C3BDF0",
+  "minimum": "#F1EFFB",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI", "fontSize": 13, "color": "#2B2B2B" },
+    "callout": { "fontFace": "Segoe UI", "fontSize": 14, "color": "#595959" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 9, "color": "#595959" },
+    "header": { "fontFace": "Segoe UI Semibold", "fontSize": 10, "color": "#FFFFFF" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": false, "radius": 10 }],
+        "dropShadow": [{ "show": false }],
+        "padding": [{ "top": 8, "bottom": 8, "left": 10, "right": 10 }],
+        "title": [{ "show": true, "fontColor": { "solid": { "color": "#2B2B2B" } }, "fontSize": 13, "bold": false }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#EDEDED" } }, "transparency": 0 }],
+        "outspace": [{ "color": { "solid": { "color": "#EDEDED" } }, "transparency": 0 }]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#6B5BC9" } }, "bold": true }],
+        "values": [{ "backColorPrimary": { "solid": { "color": "#FFFFFF" } }, "backColorSecondary": { "solid": { "color": "#F4F3FB" } } }],
+        "total": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#000000" } }, "bold": true }],
+        "grid": [{ "gridHorizontal": false, "gridVertical": false, "rowPadding": 3 }]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#6B5BC9" } }, "bold": true }],
+        "values": [{ "backColorPrimary": { "solid": { "color": "#FFFFFF" } }, "backColorSecondary": { "solid": { "color": "#F4F3FB" } } }],
+        "total": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#000000" } }, "bold": true }],
+        "grid": [{ "gridHorizontal": false, "gridVertical": false, "rowPadding": 3 }]
+      }
+    }
+  }
+}
